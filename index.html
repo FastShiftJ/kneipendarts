@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Kneipendarts</title>
+<meta name="claude:search" content="Ein Dartspiel für den Browser: 301, 501 oder Rund um die Uhr, gegen den Computer, zu zweit oder allein. Man hält gedrückt, zielt und lässt los, wenn der Ring am kleinsten ist. Zu sehen sind eine Steeldart-Scheibe an einer dunkelroten Holzwand und eine Kreidetafel mit Punkten. Auch: Darts, Dartscheibe, x01, darts game.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600;700&family=Caveat+Brush&display=swap">
+<style>
+:root{color-scheme:dark;--wall:#7a1f22;--wall2:#5c1518;--slate:#20272a;--chalk:#f6f1e3;--dim:#b9bfba;--wood:#a8683a;--wood2:#6b3b1e;--brass:#ffc845;--red:#d8262c;--green:#0b7a47}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{container-type:size;overflow:hidden;color:var(--chalk);font:500 16px/1.4 Barlow,system-ui,sans-serif;
+ background:radial-gradient(ellipse 75% 70% at 42% 42%,#ff9a5a55,#0000 70%),repeating-linear-gradient(90deg,#0004 0 2px,#fff1 2px 3px,#0000 3px 84px),linear-gradient(var(--wall),var(--wall2))}
+main{height:100%;max-width:1320px;margin:auto;padding:10px 16px 14px;display:grid;gap:10px;grid-template:auto minmax(152px,1fr) auto/minmax(0,1fr)}
+header{display:flex;align-items:center;gap:8px}
+h1{font:400 32px/1.05 'Caveat Brush',cursive;margin:0 auto 0 0}
+button{font:600 16px/1 Barlow,system-ui,sans-serif;min-height:44px;padding:0 16px;border:0;border-radius:6px;background:#3a0c0e;color:var(--chalk);cursor:pointer;touch-action:manipulation}
+button:hover{background:#2a0709}
+button.go{background:var(--brass);color:#2a1503}button.go:hover{background:#ffd873}
+:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
+
+#slate{background:var(--slate);border:9px solid var(--wood);border-color:#bd7a47 var(--wood) var(--wood2);border-radius:5px;box-shadow:0 8px 0 #0004;padding:8px 14px;display:flex;flex-direction:column;overflow:hidden;font-family:'Caveat Brush',cursive}
+#players{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+.p{padding:0 10px;opacity:.62}.p+.p{border-left:2px solid #f6f1e355}.p.on{opacity:1}
+.p h2{font:inherit;font-size:21px;line-height:1.2;margin:0;display:flex;justify-content:space-between;gap:6px;white-space:nowrap}
+.p.on h2 span:first-child{text-decoration:underline 3px var(--brass);text-underline-offset:4px}
+.p b{display:block;font-weight:400;font-size:clamp(46px,9cqh,96px);line-height:1}
+.p small{display:block;font:500 14px/1.35 Barlow,sans-serif;color:var(--dim)}.p small span{white-space:nowrap}
+#log{flex:1;min-height:0;margin-top:8px;overflow:hidden;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+#log ol{list-style:none;margin:0;padding:0;display:flex;flex-flow:column wrap;overflow:hidden;font-size:22px;line-height:30px;height:100%}
+#log ol+ol{border-left:2px solid #f6f1e355}
+#log li{width:100%;height:30px;padding:0 10px;display:flex;justify-content:space-between}
+#log li span:first-child{color:var(--dim)}
+#how{padding:6px 0 0;font-size:22px;line-height:1.25;display:flex;flex-flow:column wrap;height:100%;overflow:hidden}
+#how p{margin:0 0 8px;padding:0 10px;width:100%}
+
+#stage{position:relative;display:flex;flex-direction:column;align-items:center;gap:8px}
+#board{display:block;width:min(100%,100cqh - 338px);aspect-ratio:1;touch-action:none;cursor:crosshair;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;border-radius:50%;outline-offset:-4px}
+#board:focus:not(:focus-visible){outline:0}
+#board.wait{cursor:default}
+#board text{font:700 25px Barlow,sans-serif;fill:#f3eee0;text-anchor:middle;dominant-baseline:central}
+#call{position:absolute;left:50%;top:60%;transform:translate(-50%,-50%) rotate(-4deg);font:400 clamp(44px,11cqmin,92px)/1 'Caveat Brush',cursive;background:var(--slate);border-radius:8px;padding:.08em .35em .14em;opacity:0;pointer-events:none;white-space:nowrap;transition:opacity .15s}
+#call.on{opacity:1}
+#rack{width:min(100%,560px);display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.35fr);gap:6px;background:linear-gradient(#bd7a47,var(--wood) 12%,var(--wood2));border-radius:6px;padding:6px;box-shadow:0 5px 0 #0004}
+#rack div{background:#2b1409;border-radius:4px;height:42px;display:grid;place-items:center;font:700 20px/1 Barlow,sans-serif;white-space:nowrap}
+#rack div:last-child{font-size:18px;background:var(--chalk);color:#2b1409}
+#rack .no{font-size:15px;font-weight:600;color:#e7c3a4}
+#tip{margin:0;min-height:23px;text-align:center;font-weight:600}
+#win{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);width:min(92%,340px);background:var(--slate);border:9px solid var(--wood);border-radius:6px;padding:16px;text-align:center;box-shadow:0 10px 0 #0006}
+#win[hidden]{display:none}
+#win h2{font:400 36px/1.05 'Caveat Brush',cursive;margin:0 0 6px}#win p{margin:0 0 14px}
+
+dialog{width:min(420px,calc(100vw - 24px));max-height:calc(100% - 24px);border:9px solid var(--wood);border-radius:6px;background:var(--slate);color:var(--chalk);padding:18px}
+dialog::backdrop{background:#1c0506c4}
+dialog h2{font:400 34px/1.05 'Caveat Brush',cursive;margin:0 0 12px}
+fieldset{border:0;padding:0;margin:0 0 14px}legend{padding:0 0 6px;font-weight:600}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg label{flex:1 1 auto;position:relative}
+.seg input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.seg span{display:grid;place-items:center;min-height:44px;padding:0 12px;border-radius:5px;background:#3a4448;font-weight:600;white-space:nowrap}
+.seg input:checked+span{background:var(--chalk);color:#20272a}
+.seg input:focus-visible+span{outline:3px solid var(--brass);outline-offset:2px}
+.chk{display:flex;align-items:center;gap:10px;min-height:44px;margin-bottom:14px}.chk input{width:22px;height:22px;accent-color:var(--brass);flex:none}
+.row{display:flex;gap:8px}.row .go{flex:1}
+[hidden]{display:none!important}
+
+@container (min-aspect-ratio:1/1){
+ main{grid-template:auto minmax(0,1fr)/minmax(0,1fr) clamp(260px,33cqw,410px);column-gap:24px}
+ header{grid-column:1/-1}
+ #stage{grid-area:2/1}#slate{grid-area:2/2}
+ #board{width:min(100%,100cqh - 172px)}
+}
+@container (max-width:420px){#how{font-size:19px}#slate{padding-inline:6px}h1{font-size:28px}button{padding:0 12px}}
+@container (max-height:480px) and (min-aspect-ratio:1/1){
+ main{padding-block:4px 6px;gap:4px 16px}#board{width:min(100%,100cqh - 126px)}#rack{padding:3px}#rack div{height:30px}#stage{gap:3px}#slate{padding:2px 4px}.p{padding:0 6px}.p h2{font-size:17px}#how{font-size:18px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+ <header><h1>Kneipendarts</h1><button id="snd" aria-pressed="true">Ton an</button><button id="new">Neues Spiel</button></header>
+ <section id="slate" aria-label="Punktetafel"><div id="players"></div><div id="log"></div></section>
+ <section id="stage">
+  <svg id="board" viewBox="-256 -256 512 512" tabindex="0" role="application" aria-label="Dartscheibe. Mit den Pfeiltasten zielen, Leertaste halten und loslassen zum Werfen."></svg>
+  <div id="rack" aria-label="Aktuelle Aufnahme"></div>
+  <p id="tip"></p>
+  <div id="call" role="status"></div>
+  <div id="win" hidden><h2></h2><p></p><button class="go" id="again">Nächstes Leg</button></div>
+ </section>
+</main>
+<dialog id="dlg" aria-labelledby="dt"><form id="f">
+ <h2 id="dt">Neues Spiel</h2>
+ <fieldset><legend>Spiel</legend><div class="seg" id="s-mode"></div></fieldset>
+ <fieldset><legend>Gegner</legend><div class="seg" id="s-vs"></div></fieldset>
+ <fieldset><legend>Zielen</legend><div class="seg" id="s-aim"></div></fieldset>
+ <fieldset id="lv"><legend>Stärke des Computers</legend><div class="seg" id="s-lvl"></div></fieldset>
+ <label class="chk" id="dol"><input type="checkbox" id="dout"> Double Out: Das Leg endet nur mit einem Doppel oder Bull</label>
+ <p id="best"></p>
+ <div class="row"><button type="button" id="cancel">Zurück</button><button class="go">Spiel starten</button></div>
+</form></dialog>
+
+<script>
+{
+const $=i=>document.getElementById(i), B=$('board');
+const N=[20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5];
+// Radien in mm; Dreifach- und Doppelring sind etwas breiter als am Original (8 mm)
+const R={b:8,o:18,t1:96,t2:107,d1:159,d2:170};
+const SIG={leicht:34,mittel:17,stark:8.5};
+// Zielen: kleinster/größter Ring (mm), Pulsdauer (s), Schwanken (mm), Tempo, ab wann die Hand zittert (s)
+const AIM={leicht:{min:5,max:43,T:1.5,sway:4,sp:1,tire:4},schwer:{min:9,max:52,T:1.15,sway:12,sp:1.05,tire:2.6},profi:{min:12,max:60,T:.9,sway:19,sp:1.25,tire:1.6}};
+const still=matchMedia('(prefers-reduced-motion:reduce)');
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+let cfg={mode:'301',vs:'cpu',lvl:'mittel',aim:'schwer',dout:true,snd:true,...store.get('kd-cfg',{})}, best=store.get('kd-best',{});
+let G, gen=0, aim={x:0,y:0}, hold=null, keys=new Set, loopOn=false, flying=false;
+
+/* ---------- Scheibe zeichnen ---------- */
+const pt=(r,a)=>{a*=Math.PI/180;return (r*Math.sin(a)).toFixed(2)+' '+(-r*Math.cos(a)).toFixed(2)};
+const wedge=(r0,r1,a)=>`M${pt(r0,a-9)}L${pt(r1,a-9)}A${r1} ${r1} 0 0 1 ${pt(r1,a+9)}L${pt(r0,a+9)}A${r0} ${r0} 0 0 0 ${pt(r0,a-9)}Z`;
+B.innerHTML=`<defs>
+<radialGradient id="g1" cx=".4" cy=".25" r=".85"><stop offset="0" stop-color="#fff" stop-opacity=".24"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".38"/></radialGradient>
+<linearGradient id="g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a4442"/><stop offset="1" stop-color="#171313"/></linearGradient>
+<linearGradient id="g3"><stop offset="0" stop-color="#f4f4f0"/><stop offset=".45" stop-color="#a9adb0"/><stop offset="1" stop-color="#4d5358"/></linearGradient></defs>
+<circle cx="5" cy="9" r="246" fill="#0005"/><circle r="246" fill="url(#g2)"/><circle r="243" fill="none" stroke="#fff2" stroke-width="2"/>
+<circle r="222" fill="#141212"/>`+
+N.map((n,i)=>{const a=i*18,e=i%2;return `<path d="${wedge(R.o,R.d1,a)}" fill="${e?'#efdfb8':'#1b1918'}"/><path d="${wedge(R.t1,R.t2,a)}${wedge(R.d1,R.d2,a)}" fill="${e?'#0b7a47':'#d8262c'}"/>`}).join('')+
+`<circle r="${R.o}" fill="#0b7a47"/><circle r="${R.b}" fill="#d8262c"/><path id="goal" fill="#ffc845" fill-opacity=".5" stroke="#ffc845" stroke-width="3"/>
+<g stroke="#c9ccca" stroke-width="1.1" fill="none">`+[R.b,R.o,R.t1,R.t2,R.d1,R.d2].map(r=>`<circle r="${r}"/>`).join('')+
+N.map((_,i)=>`<path d="M${pt(R.o,i*18+9)}L${pt(R.d2+6,i*18+9)}"/>`).join('')+`</g>`+
+N.map((n,i)=>{const [x,y]=pt(196,i*18).split(' ');return `<text x="${x}" y="${y}">${n}</text>`}).join('')+
+`<circle r="222" fill="url(#g1)" pointer-events="none"/><g id="darts"></g>
+<g id="cross" visibility="hidden" fill="none"><circle class="r" stroke="#000a" stroke-width="6"/><circle class="r" id="ring" stroke="#fff" stroke-width="3"/>
+<path d="M-13 0H-4M4 0H13M0 -13V-4M0 4V13" stroke="#000" stroke-width="5"/><path d="M-13 0H-4M4 0H13M0 -13V-4M0 4V13" stroke="#ffc845" stroke-width="2.4"/><circle r="1.6" fill="#ffc845"/></g>`;
+
+const SHAPE='M0 0L1.2 15L4 18V42L2 46V62L13 72V90L0 97L-13 90V72L-2 62V46L-4 42V18L-1.2 15Z';
+const dartSVG=(d,k=1,sh=1)=>{const c=d.p?['#3aa0ff','#1660b4']:['#ffc845','#d18a10'];
+ return `<g transform="translate(${d.x} ${d.y})"><path d="${SHAPE}" transform="rotate(${d.rot-24}) scale(.8 .74)" fill="#000" opacity="${.36*sh}"/>
+<g transform="rotate(${d.rot}) scale(${.86*k})"><path d="M0 0L1.2 16H-1.2Z" fill="#dfe3e4"/><path d="M-2 14H2L4 18V42L2 46H-2L-4 42V18Z" fill="url(#g3)"/><path d="M-4 23H4M-4 28H4M-4 33H4M-4 38H4" stroke="#0007" stroke-width="1.4"/><path d="M-2 46H2V66H-2Z" fill="#26201d"/><path d="M0 60L-13 72V90L0 97Z" fill="${c[0]}"/><path d="M0 60L13 72V90L0 97Z" fill="${c[1]}"/><path d="M0 60V97" stroke="#fff9"/></g></g>`};
+const drawDarts=extra=>$('darts').innerHTML=G.visit.map(d=>dartSVG(d)).join('')+(extra||'');
+
+/* ---------- Regeln ---------- */
+function hit(x,y){
+ const r=Math.hypot(x,y);
+ if(r<=R.b)return{n:25,m:2}; if(r<=R.o)return{n:25,m:1}; if(r>R.d2)return{n:0,m:0};
+ const n=N[Math.floor(((Math.atan2(x,-y)*180/Math.PI+369)%360)/18)];
+ return{n,m:r>=R.d1?2:r>=R.t1&&r<=R.t2?3:1};
+}
+function centre(n,m){
+ if(n===25)return m===2?[0,0]:[0,13];
+ const r=m===3?101.5:m===2?164.5:133; return pt(r,N.indexOf(n)*18).split(' ').map(Number);
+}
+const name=({n,m})=>!n?'Daneben':n===25?(m===2?'Bull':'25'):(m===3?'T':m===2?'D':'')+n;
+const SEG=[];
+for(let n=20;n;n--)for(const m of[1,2,3])SEG.push({n,m,v:n*m,c:m===1?1:m===3?2+(20-n)*.06:3.2});
+SEG.push({n:25,m:1,v:25,c:3},{n:25,m:2,v:50,c:4});
+const FAV=[20,16,8,10,12,18,4,2,6,14,1,3,5,7,9,11,13,15,17,19], memo={};
+function finish(rest,left,dout){ // günstigster Weg auf 0 mit höchstens "left" Darts
+ const k=rest+'/'+left+dout; if(k in memo)return memo[k];
+ const ends=SEG.filter(s=>!dout||s.m===2).map(s=>({s,c:dout?(s.n===25?3:FAV.indexOf(s.n)*.12):s.c}));
+ let out=null;
+ for(let n=1;n<=left&&!out;n++){let bc=99;
+  for(const e of ends){const r=rest-e.s.v;
+   if(n===1){if(r===0&&e.c<bc){bc=e.c;out=[e.s]}}
+   else if(n===2){for(const a of SEG)if(a.v===r&&a.c+e.c<bc){bc=a.c+e.c;out=[a,e.s]}}
+   else for(const a of SEG)for(const b of SEG)if(a.v+b.v===r&&a.v>=b.v&&a.c+b.c+e.c<bc){bc=a.c+b.c+e.c;out=[a,b,e.s]}
+  }}
+ return memo[k]=out;
+}
+const bkey=o=>o.mode+(o.mode!=='uhr'&&o.dout?'d':'')+(o.aim==='schwer'||o.aim==='profi'?'-'+o.aim:'');
+const clock=()=>G.mode==='uhr';
+function botAim(){
+ const p=G.pl[G.cur];
+ if(clock())return p.rest>20?[0,0]:centre(p.rest,1);
+ const way=finish(p.rest,3-G.visit.length,G.dout);
+ if(way)return centre(way[0].n,way[0].m);
+ if(p.rest>61)return centre(20,3);
+ for(const d of[40,32,16,24,36,20,8,12,4,2])if(p.rest-d>0&&p.rest-d<=20)return centre(p.rest-d,1);
+ return centre(Math.min(19,Math.max(1,p.rest-2)),1);
+}
+
+/* ---------- Ablauf ---------- */
+const isBot=()=>G.vs==='cpu'&&G.cur===1;
+const pname=i=>G.vs==='duo'?'Spieler '+(i+1):i?'Computer':'Du';
+const later=(ms,fn)=>{const g=gen;setTimeout(()=>g===gen&&fn(),ms)};
+const fresh=()=>({rest:clock()?1:+G.mode,total:0,darts:0,high:0,hist:[]});
+function newGame(){
+ G={mode:cfg.mode,vs:cfg.vs,lvl:cfg.lvl,aim:cfg.aim,dout:cfg.dout,first:0,pl:[]};
+ for(let i=0;i<(G.vs==='solo'?1:2);i++)G.pl.push({legs:0,...fresh()});
+ startLeg();
+}
+function startLeg(){G.pl.forEach(p=>Object.assign(p,fresh()));G.cur=G.first;resetVisit();gen++;flying=false;hold=null;$('call').className='';go()}
+function resetVisit(){G.visit=[];G.from=G.pl[G.cur].rest;G.bust=false;G.phase='throw'}
+function go(){ // setzt das Spiel vom gespeicherten Zustand aus fort
+ render();drawDarts();
+ if(G.phase==='between')later(1500,next);
+ else if(G.phase==='throw'&&isBot())later(750,botThrow);
+}
+function next(){$('call').className='';G.cur=(G.cur+1)%G.pl.length;resetVisit();go()}
+function botThrow(){
+ const [x,y]=botAim(),s=SIG[G.lvl],u=Math.sqrt(-2*Math.log(1-Math.random())),a=Math.random()*6.283;
+ fly(x+u*Math.cos(a)*s,y+u*Math.sin(a)*s);
+}
+function fly(x,y){
+ const l=Math.hypot(x,y); if(l>238){x*=238/l;y*=238/l}
+ const d={x:+x.toFixed(1),y:+y.toFixed(1),rot:-(8+Math.random()*20),p:G.cur},g=gen,t0=performance.now(),T=still.matches?1:230;
+ flying=true;render();
+ const step=t=>{ if(g!==gen)return;
+  const k=Math.min(1,Math.max(0,(t-t0)/T)),q=1-k;
+  if(k<1){drawDarts(dartSVG({...d,x:d.x+70*q,y:d.y+330*q*q},1+2.4*q,k*k));requestAnimationFrame(step)}
+  else{flying=false;land(d)}};
+ requestAnimationFrame(step);
+}
+function land(d){
+ const h=hit(d.x,d.y),p=G.pl[G.cur],v=h.n*h.m; let won=false;
+ d.l=name(h);G.visit.push(d);p.darts++;
+ if(clock()){
+  d.v=(h.n===p.rest||p.rest===21&&h.n===25)?1:0;p.total+=d.v;p.rest+=d.v;won=p.rest>21;
+ }else{
+  d.v=v;p.rest-=v;p.total+=v;
+  won=p.rest===0&&(!G.dout||h.m===2);
+  G.bust=!won&&(p.rest<=0||G.dout&&p.rest===1);
+ }
+ sound(h.n?d.v&&h.m>1?'ring':'thud':'miss');
+ const sum=G.visit.reduce((s,q)=>s+q.v,0);
+ if(G.bust){p.total-=sum;p.rest=G.from}
+ if(won||G.bust||G.visit.length===3){
+  const s=G.bust?0:sum;p.high=Math.max(p.high,s);p.hist.unshift({s,r:p.rest,b:G.bust});
+ }
+ if(won){
+  G.phase='won';$('call').className='';p.legs++;G.winner=G.cur;G.first=(G.first+1)%G.pl.length;sound('win');
+  const k=bkey(G); G.rec=false;
+  if(!isBot()&&(!best[k]||p.darts<best[k])){G.rec=!!best[k];best[k]=p.darts;store.set('kd-best',best)}
+ }else if(G.bust||G.visit.length===3){
+  G.phase='between';
+  call(G.bust?'Überworfen':clock()?(sum===1?'1 Treffer':sum+' Treffer'):sum===180?'180!':sum);
+  if(sum>=140&&!G.bust)sound('win');
+ }
+ go();
+}
+function call(t){const c=$('call');c.textContent=t;c.className='on'}
+
+/* ---------- Anzeige ---------- */
+const tgt=r=>r>21?'Fertig':r===21?'Bull':r;
+function render(){
+ const c=clock(),me=G.pl[G.cur],any=G.pl.some(p=>p.hist.length);
+ $('players').innerHTML=G.pl.map((p,i)=>`<div class="p ${i===G.cur?'on':''}"><h2><span>${pname(i)}</span><span>${p.legs} ${p.legs===1?'Leg':'Legs'}</span></h2><b>${c?tgt(p.rest):p.rest}</b><small>${c?`<span>Quote ${p.darts?Math.round(p.total/p.darts*100):0} %,</span> <span>${p.darts} Darts</span>`:`<span>Schnitt ${(p.darts?p.total/p.darts*3:0).toFixed(1).replace('.',',')},</span> <span>höchste ${p.high}</span>`}</small></div>`).join('');
+ $('log').innerHTML=any?G.pl.map(p=>`<ol>${p.hist.slice(0,20).map(h=>`<li><span>${h.b?'überworfen':c?h.s+' getroffen':h.s}</span><span>${c?tgt(h.r):h.r}</span></li>`).join('')}</ol>`).join('')
+  :`<div id="how"><p>Gedrückt halten, mit dem Kreuz zielen und loslassen, wenn der Ring am kleinsten ist.</p><p>${c?'Triff der Reihe nach 1 bis 20, zum Schluss 25 oder Bull.':`Von ${G.mode} genau auf 0${G.dout?', der letzte Dart muss ein Doppel oder Bull sein':''}.`}</p></div>`;
+ const sum=G.visit.reduce((s,d)=>s+d.v,0);
+ $('rack').innerHTML=[0,1,2].map(i=>{const d=G.visit[i];return d?`<div class="${d.l==='Daneben'?'no':''}">${d.l}</div>`:`<div class="no">Dart ${i+1}</div>`}).join('')+`<div>${G.bust?0:sum}${c?' Treffer':' Punkte'}</div>`;
+ let t='';
+ if(G.phase==='throw'){
+  const way=!c&&finish(me.rest,3-G.visit.length,G.dout);
+  t=isBot()?'Der Computer wirft':c?`${G.vs==='duo'?pname(G.cur)+': ':''}Ziel ist ${me.rest===21?'25 oder Bull':'die '+me.rest}`:way?'Checkout: '+way.map(name).join(', '):!any&&!G.visit.length?'Halten, zielen, bei kleinem Ring loslassen':(G.vs==='cpu'?'Du bist':pname(G.cur)+' ist')+' dran';
+  if(G.vs==='solo'&&t==='Du ist dran')t='Du bist dran';
+ }
+ $('tip').textContent=t;
+ const goal=c&&me.rest<22&&G.phase!=='won';
+ $('goal').setAttribute('d',!goal?'':me.rest===21?`M0 -${R.o}A${R.o} ${R.o} 0 1 1 -.01 -${R.o}Z`:wedge(R.o,R.d2,N.indexOf(me.rest)*18));
+ B.classList.toggle('wait',!can());
+ const w=$('win');w.hidden=G.phase!=='won';
+ if(!w.hidden){const p=G.pl[G.winner];
+  w.children[0].textContent=pname(G.winner)+(pname(G.winner)==='Du'?' hast':' hat')+(G.vs==='solo'?' es geschafft':' das Leg gewonnen');
+  w.children[1].textContent=`${p.darts} Darts`+(c?'':`, Schnitt ${(p.total/p.darts*3).toFixed(1).replace('.',',')}`)+(G.rec?'. Neuer Bestwert!':'');
+  $('again').textContent=G.vs==='solo'?'Noch einmal':'Nächstes Leg';
+ }
+}
+
+/* ---------- Zielen ---------- */
+const can=()=>G.phase==='throw'&&!isBot()&&!flying&&!$('dlg').open;
+const cross=$('cross'),rings=cross.querySelectorAll('.r');
+const lv=()=>AIM[G.aim]||AIM.leicht;
+const ringR=t=>{const l=lv();return l.min+(l.max-l.min)*(.5+.5*Math.cos(t*2*Math.PI/l.T))};
+function pose(){
+ if(!hold)return{x:aim.x,y:aim.y,r:0,t:0};
+ const l=lv(),t=(performance.now()-hold.t)/1000,f=hold.f,w=t*l.sp;
+ const a=Math.min(1,t/.25)*(l.sway+Math.min(20,Math.max(0,t-l.tire)*5)); // schwankt sanft an, damit das Kreuz nicht springt
+ return{x:aim.x+a*(.7*Math.sin(w*2.3+f)+.3*Math.sin(w*5.1+f*2)),y:aim.y+a*(.7*Math.cos(w*3.1+f)+.3*Math.sin(w*4.3+f*3)),r:ringR(t),t};
+}
+let last=0;
+function loop(now){
+ const dt=Math.min(.05,(now-last)/1000);last=now;
+ const v=(hold?45:130)*dt;
+ if(keys.has('ArrowLeft'))aim.x-=v;if(keys.has('ArrowRight'))aim.x+=v;if(keys.has('ArrowUp'))aim.y-=v;if(keys.has('ArrowDown'))aim.y+=v;
+ aim.x=Math.max(-235,Math.min(235,aim.x));aim.y=Math.max(-235,Math.min(235,aim.y));
+ const p=pose();
+ cross.setAttribute('transform',`translate(${p.x} ${p.y})`);
+ cross.setAttribute('visibility',can()&&(hold||aim.on)?'visible':'hidden');
+ rings.forEach(c=>c.setAttribute('r',hold?p.r:0));
+ $('ring').setAttribute('stroke',p.r<lv().min+5?'#ffc845':'#fff');
+ if(hold||keys.size)requestAnimationFrame(loop);else loopOn=false;
+}
+function wake(){if(!loopOn){loopOn=true;last=performance.now();requestAnimationFrame(loop)}}
+function begin(){if(!can()||hold)return false;hold={t:performance.now(),f:Math.random()*6};aim.on=true;wake();return true}
+function release(){
+ if(!hold)return; const p=pose();hold=null;
+ if(!can())return;
+ if(p.t<.15){$('tip').textContent='Länger halten, bis der Ring klein wird';return}
+ aim.on=false;
+ const a=Math.random()*6.283,r=p.r*Math.sqrt(Math.random());
+ fly(p.x+r*Math.cos(a),p.y+r*Math.sin(a));
+}
+function toBoard(e){
+ const m=B.getScreenCTM().inverse(),up=e.pointerType==='touch'?52:0; // Kreuz sitzt über dem Finger
+ aim.x=m.a*e.clientX+m.e;aim.y=m.d*(e.clientY-up)+m.f;
+}
+B.addEventListener('pointerdown',e=>{if(e.button||hold)return;audio();if(!can())return;toBoard(e);if(begin()){hold.id=e.pointerId;try{B.setPointerCapture(e.pointerId)}catch{}}});
+B.addEventListener('pointermove',e=>{if(hold?hold.id!==e.pointerId:e.pointerType==='touch')return;toBoard(e);aim.on=true;wake()});
+B.addEventListener('pointerup',e=>{if(hold&&hold.id===e.pointerId){toBoard(e);release()}});
+B.addEventListener('pointercancel',()=>{hold=null;aim.on=false});
+B.addEventListener('pointerleave',()=>{if(!hold){aim.on=false;wake()}});
+B.addEventListener('contextmenu',e=>e.preventDefault());
+addEventListener('keydown',e=>{
+ if($('dlg').open||e.ctrlKey||e.metaKey||e.altKey)return;
+ if(e.key.startsWith('Arrow')){e.preventDefault();keys.add(e.key);aim.on=true;wake()}
+ else if(e.key===' '&&e.target.tagName!=='BUTTON'){e.preventDefault();if(!e.repeat){audio();begin()}}
+ else if(e.key==='Escape'){hold=null;aim.on=false}
+});
+addEventListener('keyup',e=>{keys.delete(e.key);if(e.key===' '&&hold&&hold.id===undefined)release()});
+addEventListener('blur',()=>{keys.clear();hold=null;aim.on=false});
+
+/* ---------- Ton ---------- */
+let ac;
+function audio(){if(!cfg.snd)return;try{ac??=new AudioContext;ac.resume().catch(()=>{})}catch{}}
+function tone(f,at,len,vol,type='sine',f2=f){const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f2,t+len);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+len)}
+function sound(k){
+ if(!cfg.snd||!ac||ac.state!=='running')return;
+ if(k==='win')return[523,659,784,1047].forEach((f,i)=>tone(f,.1+i*.11,.35,.12,'triangle'));
+ tone(k==='miss'?320:170,0,.13,.5,'sine',k==='miss'?120:55);tone(k==='miss'?900:420,0,.03,.15,'square',200);
+ if(k==='ring')tone(1500,.02,.25,.05);
+}
+
+/* ---------- Menü ---------- */
+const OPT={mode:[['301','301'],['501','501'],['uhr','Rund um die Uhr']],vs:[['cpu','Computer'],['duo','Zu zweit'],['solo','Allein']],lvl:[['leicht','Leicht'],['mittel','Mittel'],['stark','Stark']],aim:[['leicht','Leicht'],['schwer','Schwer'],['profi','Profi']]};
+for(const k in OPT)$('s-'+k).innerHTML=OPT[k].map(([v,t])=>`<label><input type="radio" name="${k}" id="${k}-${v}" value="${v}"><span>${t}</span></label>`).join('');
+const picked=()=>({...Object.fromEntries(Object.keys(OPT).map(k=>[k,$('f').elements[k].value])),dout:$('dout').checked});
+function sync(){const o=picked(),b=best[bkey(o)];$('lv').hidden=o.vs!=='cpu';$('dol').hidden=o.mode==='uhr';$('best').textContent=b?`Dein Bestwert hier: ${b} Darts`:'Noch kein Bestwert in dieser Variante'}
+$('f').addEventListener('change',sync);
+$('new').onclick=()=>{for(const k in OPT)$('f').elements[k].value=cfg[k];$('dout').checked=cfg.dout;sync();$('dlg').showModal()};
+$('cancel').onclick=()=>$('dlg').close();
+$('f').addEventListener('submit',e=>{e.preventDefault();Object.assign(cfg,picked());store.set('kd-cfg',cfg);$('dlg').close();audio();newGame()});
+$('dlg').addEventListener('close',()=>{render();B.focus({preventScroll:true})});
+$('again').onclick=()=>{audio();startLeg();B.focus({preventScroll:true})};
+const sndLabel=()=>{$('snd').textContent=cfg.snd?'Ton an':'Ton aus';$('snd').setAttribute('aria-pressed',cfg.snd)};
+$('snd').onclick=()=>{cfg.snd=!cfg.snd;store.set('kd-cfg',cfg);sndLabel();audio();sound('thud')};
+sndLabel();
+
+/* ---------- Start; ein Update der Seite behält das laufende Spiel ---------- */
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>({g:G}));
+const start=d=>{if(d?.g?.pl){G=d.g;gen++;go()}else newGame()};
+newGame();
+if(hot?.ready)hot.ready(d=>{if(d?.g?.pl)start(d)});else if(hot?.data)start(hot.data);
+if(location.hash==='#test')window.T={hit,centre,finish,name,get G(){return G},set G(v){G=v},go,land,N};
+}
+</script>
+</body>
+</html>
